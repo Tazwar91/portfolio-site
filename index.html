@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Monim Tazwar, CSE graduate from AIUB working on computer vision and graph learning. Research, projects and contact.">
-<meta name="theme-color" content="#EDF0F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#090E1C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#090E1C">
 <link rel="canonical" href="https://tazwar91.github.io/portfolio-site/">
 <meta property="og:title" content="Monim Tazwar — AI, Computer Vision & Graph Learning">
 <meta property="og:description" content="Computer vision and graph learning. Published at ICCIT 2025 (IEEE Xplore). Looking for a master's programme in AI, machine learning or data science.">
@@ -434,7 +433,7 @@ footer a:hover{color:var(--known);border-color:var(--known)}
 }
 </style>
 <script>
-try{var th=localStorage.getItem('mt-theme');if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th)}catch(e){}
+document.documentElement.setAttribute('data-theme','dark');
 </script>
 </head>
 <body>
@@ -1510,7 +1509,6 @@ try{var th=localStorage.getItem('mt-theme');if(th==='dark'||th==='light')documen
   document.getElementById('theme').addEventListener('click',function(){
     var nxt=currentTheme()==='dark'?'light':'dark';
     root.setAttribute('data-theme',nxt);
-    try{localStorage.setItem('mt-theme',nxt);}catch(e){}
     syncThemeIcon();
     recolor();
   });
@@ -1682,43 +1680,76 @@ try{var th=localStorage.getItem('mt-theme');if(th==='dark'||th==='light')documen
      You can also use your own names, e.g. {name:'sunset-patenga',title:'Sunset at Patenga'}.
      Note: HEIC/HEIF files do not display in most browsers; export them as JPG first. */
   var PHOTO_EXT=['jpg','JPG','jpeg','JPEG','Jpg','Jpeg','png','PNG','webp','WEBP','avif','AVIF','gif','GIF','jfif','JFIF','bmp','BMP','tif','TIF','tiff','TIFF'];
+  /* Optional captions for auto-detected files, keyed by exact file name, e.g. {'IMG_2041.JPG':'Sunset at Patenga'} */
+  var CAPTIONS={};
+  /* Captions in display order (used when a file has no entry in CAPTIONS above) */
+  var CAPTION_ORDER=[
+    'A lion resting in the grass',
+    'Koi at feeding time',
+    'A bee on a pale yellow flower',
+    'A butterfly among green leaves',
+    'Purple asters',
+    'Visitors at an exhibition, in black and white',
+    'A tower between palm trees at dusk',
+    'A glowing cloud at dusk'
+  ];
+  var IMG_RE=/\.(jpe?g|png|webp|avif|gif|jfif|bmp|tiff?)$/i;
   (function(){
     var sec=document.getElementById('photography'),grid=document.getElementById('gallery');
     if(!sec||!grid)return;
-    var found=[],pending=PHOTOS.length;
     document.querySelectorAll('[data-photo-link]').forEach(function(a){a.hidden=true;});
-    function done(){
-      pending--;
-      if(pending>0)return;
-      found.sort(function(x,y){return x.i-y.i;}).forEach(function(f){
-        var b=document.createElement('button');
-        b.type='button';b.className='gitem';
-        b.setAttribute('data-full',f.src);b.setAttribute('data-title',f.p.title);
-        b.setAttribute('aria-label','Open photo: '+f.p.title);
-        var im=document.createElement('img');
-        im.src=f.src;im.alt=f.p.alt||('Photograph: '+f.p.title);im.loading='lazy';im.decoding='async';
-        var cap=document.createElement('span');cap.className='gcap';cap.textContent=f.p.title;
-        b.appendChild(im);b.appendChild(cap);
-        b.addEventListener('click',function(){openLightbox(b);});
-        grid.appendChild(b);
-      });
-      if(found.length){
-        sec.hidden=false;
-        document.querySelectorAll('[data-photo-link]').forEach(function(a){a.hidden=false;});
-        revEls.forEach(function(el){if(sec.contains(el))el.classList.add('is-in');});
-        onScroll();
+    function run(list){
+      var found=[],pending=list.length;
+      if(!pending)return;
+      function done(){
+        pending--;
+        if(pending>0)return;
+        found.sort(function(x,y){return x.i-y.i;}).forEach(function(f){
+          var b=document.createElement('button');
+          b.type='button';b.className='gitem';
+          b.setAttribute('data-full',f.src);b.setAttribute('data-title',f.p.title||'');
+          b.setAttribute('aria-label','Open photo'+(f.p.title?': '+f.p.title:''));
+          var im=document.createElement('img');
+          im.src=f.src;im.alt=f.p.alt||f.p.title||'Photograph by Monim Tazwar';im.loading='lazy';im.decoding='async';
+          b.appendChild(im);
+          if(f.p.title){var cap=document.createElement('span');cap.className='gcap';cap.textContent=f.p.title;b.appendChild(cap);}
+          b.addEventListener('click',function(){openLightbox(b);});
+          grid.appendChild(b);
+        });
+        if(found.length){
+          sec.hidden=false;
+          document.querySelectorAll('[data-photo-link]').forEach(function(a){a.hidden=false;});
+          revEls.forEach(function(el){if(sec.contains(el))el.classList.add('is-in');});
+          onScroll();
+        }
       }
+      list.forEach(function(p,i){
+        var tries=/\.[a-z0-9]{2,5}$/i.test(p.name)?[p.name]:PHOTO_EXT.map(function(x){return p.name+'.'+x;});
+        (function next(k){
+          if(k>=tries.length){done();return;}
+          var t=new Image(),src='photos/'+encodeURIComponent(tries[k]);
+          t.onload=function(){found.push({i:i,p:p,src:src});done();};
+          t.onerror=function(){next(k+1);};
+          t.src=src;
+        })(0);
+      });
     }
-    PHOTOS.forEach(function(p,i){
-      var tries=/\.[a-z0-9]{2,5}$/i.test(p.name)?[p.name]:PHOTO_EXT.map(function(x){return p.name+'.'+x;});
-      (function next(k){
-        if(k>=tries.length){done();return;}
-        var t=new Image();
-        t.onload=function(){found.push({i:i,p:p,src:'photos/'+tries[k]});done();};
-        t.onerror=function(){next(k+1);};
-        t.src='photos/'+tries[k];
-      })(0);
-    });
+    /* On GitHub Pages, list the photos/ folder automatically so ANY file name works (IMG_1234.JPG, etc.) */
+    var host=location.hostname;
+    if(/\.github\.io$/i.test(host)){
+      var user=host.split('.')[0],repo=location.pathname.split('/')[1]||'';
+      fetch('https://api.github.com/repos/'+user+'/'+repo+'/contents/photos')
+        .then(function(r){return r.ok?r.json():Promise.reject();})
+        .then(function(items){
+          var list=items.filter(function(f){return f.type==='file'&&IMG_RE.test(f.name);})
+            .sort(function(x,y){return x.name.localeCompare(y.name,undefined,{numeric:true});})
+            .map(function(f,i){return {name:f.name,title:CAPTIONS[f.name]||CAPTION_ORDER[i]||''};});
+          run(list.length?list:PHOTOS);
+        })
+        .catch(function(){run(PHOTOS);});
+    }else{
+      run(PHOTOS);
+    }
   })();
 
   /* ---------- Sparks & copy ---------- */
